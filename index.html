@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>홍보 진행 현황 | 어바웃캠퍼스</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<style>
+:root{
+  /* 구성: 최대 720px 한 줄 기둥, 왼쪽 정렬. 요약 → 상품별 목록(장부형 2~3단) → 계획 → 원고 → 결과. 색과 서체는 어바웃캠퍼스 견적서와 같다. */
+  --ink:#1A1E24; --ink-2:#414851; --muted:#5F6873; --line:#D9DFE6; --wash:#F4F6F8; --paper:#FFFFFF;
+  --teal:#00C2B3; --teal-deep:#00695F; --teal-wash:#E3F8F7;
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.55 var(--font);word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,p,ul{margin:0;padding:0}
+ul{list-style:none}
+h1,h2,h3{text-wrap:balance}
+button{font:inherit;color:inherit}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:2px solid var(--teal-deep);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:18px;padding-bottom:18px}
+.top img{display:block;width:77px;height:auto}
+.top span{font-size:14px;font-weight:600;color:var(--ink-2)}
+</style>
+<header class="top">
+  <div class="wrap">
+    <img src="logo.png" alt="어바웃캠퍼스" width="264" height="138">
+    <span>홍보 진행 현황</span>
+  </div>
+</header>
+
+<main class="wrap">
+<div id="open-view" hidden>
+
+<style>
+.intro{padding:20px 0 0;border-top:1px solid var(--line)}
+.asof{font-size:13px;color:var(--muted)}
+.intro-title{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:6px}
+.intro h1{font-size:28px;line-height:1.25;font-weight:700;letter-spacing:-.01em}
+.chip{padding:6px 10px;border-radius:999px;background:var(--teal-wash);color:var(--teal-deep);font-size:13px;font-weight:600;line-height:1}
+.chip.is-done{background:var(--ink);color:#fff}
+.period{margin-top:4px;color:var(--ink-2)}
+.total{margin-top:24px}
+.total-num{display:flex;align-items:baseline;gap:8px}
+.total-num strong{font-size:44px;line-height:1;font-weight:700;letter-spacing:-.02em}
+.total-num span{font-size:16px;color:var(--ink-2)}
+.bar{height:8px;margin-top:12px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--teal)}
+.prodsum{margin-top:18px;border-top:1px solid var(--line)}
+.prodsum li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.prodsum b{font-weight:500}
+.prodsum span{color:var(--ink-2)}
+</style>
+<section class="intro" aria-labelledby="client">
+  <p class="asof num" id="asof"></p>
+  <div class="intro-title">
+    <h1 id="client"></h1>
+    <span class="chip" id="chip"></span>
+  </div>
+  <p class="period num" id="period"></p>
+  <div class="total">
+    <p class="total-num num"><strong id="t-done"></strong><span id="t-all"></span></p>
+    <div class="bar" aria-hidden="true"><i id="t-bar" style="width:0"></i></div>
+  </div>
+  <ul class="prodsum num" id="prodsum"></ul>
+</section>
+
+<style>
+.sec{padding-top:44px}
+.sec>h2{font-size:20px;line-height:1.3;font-weight:700}
+.sec-note{margin-top:4px;font-size:13px;color:var(--muted)}
+.block{margin-top:24px}
+.block-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px}
+.block-head h3{font-size:16px;font-weight:700}
+.block-head p{font-size:13px;color:var(--ink-2)}
+.ticks{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;height:8px;margin-top:10px}
+.ticks i{border-radius:1px;background:var(--line)}
+.ticks i.on{background:var(--teal)}
+.cells{margin-top:6px;columns:3 148px;column-gap:24px}
+.cells li{break-inside:avoid;display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.ck{position:relative;width:18px;height:18px;border:1.5px solid var(--line);border-radius:50%}
+.is-done .ck{border-color:var(--teal);background:var(--teal)}
+.is-done .ck::after{content:"";position:absolute;left:5px;top:1.5px;width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.nm{color:var(--muted)}
+.is-done .nm{color:var(--ink);font-weight:500}
+.nm small{margin-left:6px;font-size:12px;font-weight:500;color:var(--teal-deep)}
+.dt{font-size:12px;color:var(--muted)}
+.is-done .dt{font-size:13px;color:var(--ink-2)}
+</style>
+<section class="sec" aria-labelledby="h-status">
+  <h2 id="h-status">진행 현황</h2>
+  <p class="sec-note">업로드를 마친 곳에 체크와 업로드 날짜가 표시됩니다.</p>
+  <div id="blocks"></div>
+</section>
+
+<style>
+.plan{margin-top:14px;border-top:1px solid var(--line)}
+.plan li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:2px 16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.plan b{font-weight:600}
+.plan span{color:var(--ink-2)}
+@media (max-width:480px){.plan li{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec" aria-labelledby="h-plan">
+  <h2 id="h-plan">업로드 계획</h2>
+  <ul class="plan num" id="plan"></ul>
+</section>
+
+<style>
+.drafts{display:grid;gap:12px;margin-top:14px}
+.draft{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:16px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.draft-thumb:disabled,.btn-line:disabled{cursor:default}
+.btn-line:disabled{border-color:var(--line);color:var(--muted)}
+.draft-thumb{display:block;width:84px;height:112px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--wash);overflow:hidden;cursor:pointer}
+.draft-thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.draft-empty{display:grid;place-items:center;width:84px;height:112px;border:1px dashed var(--muted);border-radius:8px;font-size:12px;color:var(--muted)}
+.draft h3{font-size:16px;font-weight:700}
+.draft p{margin-top:2px;font-size:13px;color:var(--ink-2)}
+.btn-line{margin-top:10px;padding:8px 14px;border:1px solid var(--ink);border-radius:8px;background:var(--paper);font-size:14px;font-weight:600;cursor:pointer}
+.btn-line:hover{background:var(--wash)}
+</style>
+<section class="sec" aria-labelledby="h-drafts">
+  <h2 id="h-drafts">원고</h2>
+  <p class="sec-note">게시 전 시안입니다. 실제 화면은 기기 설정에 따라 줄바꿈이 다를 수 있습니다.</p>
+  <ul class="drafts" id="drafts"></ul>
+</section>
+
+<style>
+.result{margin-top:44px;padding:24px;border-radius:14px;background:var(--wash)}
+.result-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+.result h2{font-size:20px;line-height:1.3;font-weight:700}
+.result-row p{margin-top:4px;font-size:14px;color:var(--ink-2)}
+.btn-main{padding:13px 22px;border:0;border-radius:10px;background:var(--teal-deep);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+.btn-main:hover{background:#00574F}
+.btn-main:disabled{background:var(--line);color:var(--muted);cursor:not-allowed}
+.caps{margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
+.caps h3{font-size:16px;font-weight:700}
+.caps p{margin-top:2px;font-size:13px;color:var(--muted)}
+.caps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:10px;margin-top:12px}
+.cap{display:grid;align-content:end;aspect-ratio:4/5;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:12px;line-height:1.4;color:var(--ink-2)}
+.cap b{font-weight:600;color:var(--ink)}
+</style>
+<section class="result" aria-labelledby="h-result">
+  <div class="result-row">
+    <div>
+      <h2 id="h-result">결과 확인</h2>
+      <p class="num" id="result-note"></p>
+    </div>
+    <button type="button" class="btn-main" id="btn-result" aria-controls="caps" aria-expanded="false" disabled>결과 확인</button>
+  </div>
+  <div class="caps" id="caps" hidden>
+    <h3>결과 자료</h3>
+    <p>결과 자료는 준비되는 대로 이 자리에 올라옵니다.</p>
+  </div>
+</section>
+
+</div>
+
+<style>
+.closed{padding:56px 0 72px;border-top:1px solid var(--line)}
+.closed h1{font-size:26px;line-height:1.3;font-weight:700}
+.closed p{max-width:34em;margin-top:10px;color:var(--ink-2)}
+</style>
+<section class="closed" id="closed-view" aria-labelledby="h-closed" hidden>
+  <h1 id="h-closed">열람 기간이 끝났습니다</h1>
+  <p class="num" id="closed-text"></p>
+</section>
+<section class="closed" id="msg-view" aria-live="polite">
+  <h1 id="msg-title">불러오는 중입니다</h1>
+  <p id="msg-text"></p>
+</section>
+
+<style>
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin-top:48px;padding:20px 0 40px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+</style>
+<footer class="foot">
+  <span>어바웃캠퍼스 · 대학생 커뮤니티 마케팅</span>
+  <span>이 페이지는 최종 보고일부터 7일 동안 열립니다.</span>
+</footer>
+</main>
+
+<style>
+dialog{width:min(480px,calc(100vw - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:14px;background:var(--paper);color:var(--ink);overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(26,30,36,.6)}
+.dlg-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 10px 18px;border-bottom:1px solid var(--line)}
+.dlg-head h2{font-size:16px;font-weight:700}
+.dlg-head .btn-line{margin-top:0}
+.dlg-body{overflow:auto}
+.dlg-body img{display:block;width:100%;height:auto}
+</style>
+<dialog id="viewer" aria-labelledby="viewer-title">
+  <div class="dlg-head">
+    <h2 id="viewer-title"></h2>
+    <button type="button" class="btn-line" id="viewer-close">닫기</button>
+  </div>
+  <div class="dlg-body"><img id="viewer-img" alt=""></div>
+</dialog>
+
+<script>
+/* 링크의 코드(?c=...)로 Google Sheets의 해당 의뢰 건만 불러온다.
+   웹 앱에는 key 라는 이름으로 보낸다. c 와 sid 는 Apps Script 가 따로 쓰는 이름이라 쓰면 오류가 난다.
+   ENDPOINT 는 시트에 붙인 Apps Script 를 웹 앱으로 배포했을 때 나오는 주소(.../exec)다. */
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbxwZNwA9fiU85OQiRSusBhxhsvLSH2qPgZomtiRriR3HCbAm--1jlIncoD1ajnxPBY/exec';
+const CODE = new URLSearchParams(location.search).get('c') || '';
+
+async function api(params){
+  const res = await fetch(ENDPOINT + '?' + new URLSearchParams(params), { redirect: 'follow' });
+  if (!res.ok) throw new Error('http ' + res.status);
+  return res.json();
+}
+
+const $ = id => document.getElementById(id);
+function el(tag, cls, text){
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+const md = iso => { const p = iso.split('-'); return (+p[1]) + '/' + (+p[2]); };
+const doneCount = items => items.filter(i => i.date).length;
+
+function render(d){
+  $('msg-view').hidden = true;
+  $('open-view').hidden = d.closed;
+  $('closed-view').hidden = !d.closed;
+  if (d.closed) {
+    $('closed-text').textContent = '이 페이지는 최종 보고일(' + d.finalReport + ')부터 7일 동안 열렸습니다. 자료가 더 필요하시면 어바웃캠퍼스에 요청해 주세요.';
+    return;
+  }
+  const all = d.products.reduce((s, p) => s + p.items.length, 0);
+  const done = d.products.reduce((s, p) => s + doneCount(p.items), 0);
+  const finished = done === all;
+
+  $('asof').textContent = d.asOf;
+  $('client').textContent = d.client;
+  $('chip').textContent = finished ? '완료' : '진행 중';
+  $('chip').classList.toggle('is-done', finished);
+  $('period').textContent = d.period;
+  $('t-done').textContent = done;
+  $('t-all').textContent = '/ ' + all + '건 완료';
+  $('t-bar').style.width = (all ? done / all * 100 : 0) + '%';
+
+  const sum = $('prodsum'); sum.replaceChildren();
+  const blocks = $('blocks'); blocks.replaceChildren();
+  for (const p of d.products) {
+    const n = p.items.length, k = doneCount(p.items), left = n - k;
+    const row = el('li');
+    row.append(el('b', '', p.name), el('span', '', k + ' / ' + n));
+    sum.append(row);
+
+    const block = el('div', 'block');
+    const head = el('div', 'block-head');
+    const size = p.unit === '대학' ? n + '개 대학' : n + '건';
+    const rest = left === 0 ? '모두 완료' : '완료 ' + k + ' · ' + (p.unit === '대학' ? '남은 곳 ' : '남은 건 ') + left;
+    head.append(el('h3', '', p.name), el('p', 'num', size + ' · ' + rest));
+    const ticks = el('div', 'ticks'); ticks.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < n; i++) ticks.append(el('i', i < k ? 'on' : ''));
+    const cells = el('ul', 'cells num');
+    for (const it of p.items) {
+      const li = el('li', it.date ? 'is-done' : '');
+      const nm = el('span', 'nm', it.label);
+      if (it.note) nm.append(el('small', '', it.note));
+      li.append(el('span', 'ck'), nm, el('span', 'dt', it.date ? md(it.date) : '예정'));
+      if (it.date) li.append(el('span', 'sr', '완료'));
+      cells.append(li);
+    }
+    block.append(head, ticks, cells);
+    blocks.append(block);
+  }
+
+  const plan = $('plan'); plan.replaceChildren();
+  if (d.plan.length === 0) {
+    const li = el('li'); li.append(el('b', '', '전체'), el('span', '', '모든 업로드를 마쳤습니다.')); plan.append(li);
+  }
+  for (const line of d.plan) {
+    const li = el('li'); li.append(el('b', '', line.name), el('span', '', line.text)); plan.append(li);
+  }
+
+  const drafts = $('drafts'); drafts.replaceChildren();
+  for (const dr of d.drafts) {
+    const li = el('li', 'draft');
+    const text = el('div');
+    text.append(el('h3', '', dr.title), el('p', 'num', dr.meta));
+    if (dr.hasImage) {
+      const thumb = el('button', 'draft-thumb'); thumb.type = 'button';
+      thumb.setAttribute('aria-label', dr.title + ' 크게 보기');
+      const img = el('img'); img.alt = ''; img.hidden = true; thumb.append(img);
+      const open = el('button', 'btn-line', '불러오는 중'); open.type = 'button';
+      thumb.disabled = open.disabled = true;
+      for (const b of [thumb, open]) b.addEventListener('click', () => openViewer(dr));
+      text.append(open);
+      li.append(thumb, text);
+      api({ key: CODE, draft: dr.n }).then(r => {
+        if (!r.image || !/^data:image\/(png|jpeg|webp);base64,/.test(r.image)) throw new Error('no image');
+        dr.image = r.image; img.src = r.image; img.hidden = false;
+        open.textContent = '크게 보기'; thumb.disabled = open.disabled = false;
+      }).catch(() => { open.textContent = '이미지를 불러오지 못했습니다'; });
+    } else {
+      li.append(el('div', 'draft-empty', '준비 중'), text);
+    }
+    drafts.append(li);
+  }
+
+  const btn = $('btn-result');
+  btn.disabled = !finished || !d.finalReport;
+  btn.setAttribute('aria-expanded', 'false');
+  $('caps').hidden = true;
+  $('result-note').textContent = btn.disabled
+    ? '모든 업로드가 끝나면 버튼이 열립니다.'
+    : d.finalReport + ' 최종 보고 · ' + d.openUntil + '까지 열람할 수 있습니다.';
+}
+
+function openViewer(dr){
+  $('viewer-title').textContent = dr.title;
+  $('viewer-img').src = dr.image;
+  $('viewer-img').alt = dr.title + ' 시안';
+  $('viewer').showModal();
+}
+$('viewer-close').addEventListener('click', () => $('viewer').close());
+$('viewer').addEventListener('click', e => { if (e.target === $('viewer')) $('viewer').close(); });
+
+$('btn-result').addEventListener('click', () => {
+  const caps = $('caps');
+  caps.hidden = !caps.hidden;
+  $('btn-result').setAttribute('aria-expanded', String(!caps.hidden));
+  if (!caps.hidden) caps.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+});
+
+function message(title, text){
+  $('open-view').hidden = true; $('closed-view').hidden = true; $('msg-view').hidden = false;
+  $('msg-title').textContent = title; $('msg-text').textContent = text;
+}
+async function start(){
+  if (!ENDPOINT || !CODE) return message('링크를 확인해 주세요', '주소가 일부만 복사되었을 수 있습니다. 받으신 링크를 다시 눌러 주세요.');
+  try {
+    const d = await api({ key: CODE });
+    if (d.error === 'not_found') return message('링크를 확인해 주세요', '주소가 일부만 복사되었을 수 있습니다. 받으신 링크를 다시 눌러 주세요.');
+    if (d.error) throw new Error(d.error);
+    render(d);
+  } catch (e) {
+    message('지금은 불러올 수 없습니다', '잠시 뒤에 다시 열어 주세요. 계속 같은 화면이 나오면 어바웃캠퍼스에 알려 주세요.');
+  }
+}
+start();
+</script>
+</body>
+</html>
