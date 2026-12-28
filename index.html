@@ -101,6 +101,7 @@ button{font:inherit;color:inherit}
 .nm small{margin-left:6px;font-size:12px;font-weight:500;color:var(--teal-deep)}
 .dt{font-size:12px;color:var(--muted)}
 .is-done .dt{font-size:13px;color:var(--ink-2)}
+.is-uni .is-done .dt{font-size:12px;color:var(--muted)}
 </style>
 <section class="sec" aria-labelledby="h-status">
   <h2 id="h-status">진행 현황</h2>
@@ -115,7 +116,7 @@ button{font:inherit;color:inherit}
 .plan span{color:var(--ink-2)}
 @media (max-width:480px){.plan li{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section class="sec" aria-labelledby="h-plan">
+<section class="sec" id="sec-plan" aria-labelledby="h-plan">
   <h2 id="h-plan">업로드 계획</h2>
   <ul class="plan num" id="plan"></ul>
 </section>
@@ -133,7 +134,7 @@ button{font:inherit;color:inherit}
 .btn-line{margin-top:10px;padding:8px 14px;border:1px solid var(--ink);border-radius:8px;background:var(--paper);font-size:14px;font-weight:600;cursor:pointer}
 .btn-line:hover{background:var(--wash)}
 </style>
-<section class="sec" aria-labelledby="h-drafts">
+<section class="sec" id="sec-drafts" aria-labelledby="h-drafts">
   <h2 id="h-drafts">원고</h2>
   <p class="sec-note">게시 전 시안입니다. 실제 화면은 기기 설정에 따라 줄바꿈이 다를 수 있습니다.</p>
   <ul class="drafts" id="drafts"></ul>
@@ -148,11 +149,23 @@ button{font:inherit;color:inherit}
 .btn-main:hover{background:#00574F}
 .btn-main:disabled{background:var(--line);color:var(--muted);cursor:not-allowed}
 .caps{margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
-.caps h3{font-size:16px;font-weight:700}
-.caps p{margin-top:2px;font-size:13px;color:var(--muted)}
-.caps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:10px;margin-top:12px}
-.cap{display:grid;align-content:end;aspect-ratio:4/5;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:12px;line-height:1.4;color:var(--ink-2)}
-.cap b{font-weight:600;color:var(--ink)}
+.caps h3{font-size:18px;font-weight:700}
+.rep-meta{margin-top:4px;font-size:14px;color:var(--ink-2)}
+.rep-sum{margin-top:14px;border-top:1px solid var(--line)}
+.rep-sum li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.rep-sum b{font-weight:500}
+.rep-sum span{color:var(--ink-2)}
+.rep-empty{margin-top:14px;font-size:14px;color:var(--ink-2)}
+.rep-group{margin-top:24px}
+.rep-group h4{margin:0;font-size:15px;font-weight:700}
+.rep-group h4 span{margin-left:8px;font-size:13px;font-weight:400;color:var(--ink-2)}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:16px 12px;margin-top:10px}
+.shot{margin:0;min-width:0}
+.shot-btn{display:grid;place-items:center;width:100%;aspect-ratio:9/16;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--paper);overflow:hidden;font-size:12px;color:var(--muted);cursor:pointer}
+.shot-btn:disabled{cursor:default}
+.shot-btn img{display:block;width:100%;height:100%;object-fit:contain;object-position:top;background:var(--wash)}
+.shot figcaption{margin-top:6px;font-size:13px;line-height:1.4;color:var(--ink-2)}
+.shot figcaption b{display:block;font-weight:600;color:var(--ink)}
 </style>
 <section class="result" aria-labelledby="h-result">
   <div class="result-row">
@@ -163,8 +176,10 @@ button{font:inherit;color:inherit}
     <button type="button" class="btn-main" id="btn-result" aria-controls="caps" aria-expanded="false" disabled>결과 확인</button>
   </div>
   <div class="caps" id="caps" hidden>
-    <h3>결과 자료</h3>
-    <p>결과 자료는 준비되는 대로 이 자리에 올라옵니다.</p>
+    <h3>결과 보고서</h3>
+    <p class="rep-meta num" id="rep-meta"></p>
+    <ul class="rep-sum num" id="rep-sum"></ul>
+    <div class="num" id="rep-body"></div>
   </div>
 </section>
 
@@ -234,7 +249,11 @@ function el(tag, cls, text){
 const md = iso => { const p = iso.split('-'); return (+p[1]) + '/' + (+p[2]); };
 const doneCount = items => items.filter(i => i.date).length;
 
+let shown = null;        // 지금 화면에 그린 데이터
+let reportBuilt = false; // 결과 보고서를 이미 그렸는지
+
 function render(d){
+  shown = d; reportBuilt = false;
   $('msg-view').hidden = true;
   $('open-view').hidden = d.closed;
   $('closed-view').hidden = !d.closed;
@@ -270,8 +289,11 @@ function render(d){
     head.append(el('h3', '', p.name), el('p', 'num', size + ' · ' + rest));
     const ticks = el('div', 'ticks'); ticks.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < n; i++) ticks.append(el('i', i < k ? 'on' : ''));
-    const cells = el('ul', 'cells num');
-    for (const it of p.items) {
+    // 단위가 대학이면 끝난 학교를 먼저 보여 준다(각 묶음 안에서는 시트의 순서 그대로)
+    const uni = p.unit === '대학';
+    const list = uni ? p.items.filter(i => i.date).concat(p.items.filter(i => !i.date)) : p.items;
+    const cells = el('ul', uni ? 'cells num is-uni' : 'cells num');
+    for (const it of list) {
       const li = el('li', it.date ? 'is-done' : '');
       const nm = el('span', 'nm', it.label);
       if (it.note) nm.append(el('small', '', it.note));
@@ -284,14 +306,14 @@ function render(d){
   }
 
   const plan = $('plan'); plan.replaceChildren();
-  if (d.plan.length === 0) {
-    const li = el('li'); li.append(el('b', '', '전체'), el('span', '', '모든 업로드를 마쳤습니다.')); plan.append(li);
-  }
-  for (const line of d.plan) {
+  const lines = d.plan.length ? d.plan : (finished ? [{ name: '전체', text: '모든 업로드를 마쳤습니다.' }] : []);
+  $('sec-plan').hidden = lines.length === 0;
+  for (const line of lines) {
     const li = el('li'); li.append(el('b', '', line.name), el('span', '', line.text)); plan.append(li);
   }
 
   const drafts = $('drafts'); drafts.replaceChildren();
+  $('sec-drafts').hidden = d.drafts.length === 0;
   for (const dr of d.drafts) {
     const li = el('li', 'draft');
     const text = el('div');
@@ -302,7 +324,7 @@ function render(d){
       const img = el('img'); img.alt = ''; img.hidden = true; thumb.append(img);
       const open = el('button', 'btn-line', '불러오는 중'); open.type = 'button';
       thumb.disabled = open.disabled = true;
-      for (const b of [thumb, open]) b.addEventListener('click', () => openViewer(dr));
+      for (const b of [thumb, open]) b.addEventListener('click', () => openViewer(dr.title, dr.image, dr.title + ' 시안'));
       text.append(open);
       li.append(thumb, text);
       api({ key: CODE, draft: dr.n }).then(r => {
@@ -325,20 +347,81 @@ function render(d){
     : d.finalReport + ' 최종 보고 · ' + d.openUntil + '까지 열람할 수 있습니다.';
 }
 
-function openViewer(dr){
-  $('viewer-title').textContent = dr.title;
-  $('viewer-img').src = dr.image;
-  $('viewer-img').alt = dr.title + ' 시안';
+function openViewer(title, image, alt){
+  $('viewer-title').textContent = title;
+  $('viewer-img').src = image;
+  $('viewer-img').alt = alt;
   $('viewer').showModal();
 }
 $('viewer-close').addEventListener('click', () => $('viewer').close());
 $('viewer').addEventListener('click', e => { if (e.target === $('viewer')) $('viewer').close(); });
 
+/* 결과 보고서: 요약 아래에 상품별로 게시 화면 사진과 그 정보를 붙인다.
+   사진은 화면에 들어올 때 한 장씩, 한꺼번에 3장까지만 불러온다. */
+const shotQueue = []; let shotBusy = 0;
+function pumpShots(){
+  while (shotBusy < 3 && shotQueue.length) {
+    shotBusy++;
+    shotQueue.shift()().finally(() => { shotBusy--; pumpShots(); });
+  }
+}
+const shotWatch = 'IntersectionObserver' in window
+  ? new IntersectionObserver(entries => {
+      for (const e of entries) if (e.isIntersecting) { shotWatch.unobserve(e.target); e.target.loadShot(); }
+    }, { rootMargin: '300px' })
+  : null;
+
+function renderReport(d){
+  $('rep-meta').textContent = [d.client, d.period, '최종 보고 ' + d.finalReport].filter(Boolean).join(' · ');
+  const sum = $('rep-sum'); sum.replaceChildren();
+  for (const p of d.products) {
+    const li = el('li');
+    li.append(el('b', '', p.name), el('span', '', doneCount(p.items) + ' / ' + p.items.length + (p.unit === '대학' ? '개 대학' : '건')));
+    sum.append(li);
+  }
+  const body = $('rep-body'); body.replaceChildren();
+  const rows = d.report || [];
+  if (rows.length === 0) {
+    body.append(el('p', 'rep-empty', '게시 화면 사진은 준비되는 대로 이 자리에 올라옵니다.'));
+    return;
+  }
+  const names = d.products.map(p => p.name);
+  for (const r of rows) if (!names.includes(r.product)) names.push(r.product);
+  for (const name of names) {
+    const mine = rows.filter(r => r.product === name);
+    if (mine.length === 0) continue;
+    const group = el('div', 'rep-group');
+    const h = el('h4', '', name); h.append(el('span', '', '사진 ' + mine.length + '장'));
+    const grid = el('div', 'shots');
+    for (const r of mine) {
+      const fig = el('figure', 'shot');
+      const btn = el('button', 'shot-btn', '불러오는 중'); btn.type = 'button'; btn.disabled = true;
+      btn.setAttribute('aria-label', r.label + ' 게시 화면 크게 보기');
+      const cap = el('figcaption');
+      cap.append(el('b', '', r.label), document.createTextNode([r.date ? md(r.date) + ' 게시' : '', r.note].filter(Boolean).join(' · ')));
+      btn.loadShot = () => {
+        shotQueue.push(() => api({ key: CODE, shot: r.n }).then(x => {
+          if (!x.image || !/^data:image\/(png|jpeg|webp);base64,/.test(x.image)) throw new Error('no image');
+          const img = el('img'); img.src = x.image; img.alt = '';
+          btn.replaceChildren(img); btn.disabled = false;
+          btn.addEventListener('click', () => openViewer(r.label + ' · ' + name, x.image, r.label + ' 게시 화면'));
+        }).catch(() => { btn.textContent = '불러오지 못했습니다'; }));
+        pumpShots();
+      };
+      fig.append(btn, cap); grid.append(fig);
+      if (shotWatch) shotWatch.observe(btn); else btn.loadShot();
+    }
+    group.append(h, grid); body.append(group);
+  }
+}
+
 $('btn-result').addEventListener('click', () => {
   const caps = $('caps');
   caps.hidden = !caps.hidden;
   $('btn-result').setAttribute('aria-expanded', String(!caps.hidden));
-  if (!caps.hidden) caps.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (caps.hidden) return;
+  if (!reportBuilt && shown) { renderReport(shown); reportBuilt = true; }
+  caps.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 });
 
 function message(title, text){
