@@ -137,6 +137,8 @@ button{font:inherit;color:inherit}
 .draft p{margin-top:2px;font-size:13px;color:var(--ink-2)}
 .btn-line{margin-top:10px;padding:8px 14px;border:1px solid var(--ink);border-radius:8px;background:var(--paper);font-size:14px;font-weight:600;cursor:pointer}
 .btn-line:hover{background:var(--wash)}
+a.btn-line{display:inline-block;color:var(--ink);text-decoration:none}
+.draft.is-link{grid-template-columns:minmax(0,1fr)}
 </style>
 <section class="sec" id="sec-drafts" aria-labelledby="h-drafts">
   <h2 id="h-drafts">원고</h2>
@@ -256,6 +258,9 @@ function el(tag, cls, text){
 }
 const md = iso => { const p = iso.split('-'); return (+p[1]) + '/' + (+p[2]); };
 const doneCount = items => items.filter(i => i.date).length;
+// 원고 사이트 링크는 정해진 주소와 영숫자 코드일 때만 쓴다. 뒤에 &view=1 을 붙이므로 다른 값이 섞이면 버린다.
+const DRAFT_URL = /^https:\/\/(study-about\.club|about20s\.club)\/tools\/draft-preview\.html\?id=[A-Za-z0-9]{6,32}$/;
+const draftUrl = link => { const v = String(link || '').trim(); return DRAFT_URL.test(v) ? v : ''; };
 
 let shown = null;        // 지금 화면에 그린 데이터
 let reportBuilt = false; // 결과 보고서를 이미 그렸는지
@@ -335,7 +340,18 @@ function render(d){
     const li = el('li', 'draft');
     const text = el('div');
     text.append(el('h3', '', dr.title), el('p', 'num', dr.meta));
-    if (dr.hasImage) {
+    const link = draftUrl(dr.link);
+    if (link) {
+      // 원고상태가 "확인 중"일 때만 수정할 수 있게 열고, 비었거나 다른 값이면 확정으로 보고 보기 전용으로 연다.
+      const editing = String(dr.status || '').trim() === '확인 중';
+      const a = el('a', 'btn-line', editing ? '원고 확인·수정' : '원고 보기');
+      a.href = editing ? link : link + '&view=1';
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      text.append(a);
+      li.classList.add('is-link');
+      li.append(text);
+    } else if (dr.hasImage) {
       const thumb = el('button', 'draft-thumb'); thumb.type = 'button';
       thumb.setAttribute('aria-label', dr.title + ' 크게 보기');
       const img = el('img'); img.alt = ''; img.hidden = true; thumb.append(img);
