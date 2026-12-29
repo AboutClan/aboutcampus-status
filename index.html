@@ -137,10 +137,17 @@ button{font:inherit;color:inherit}
 .draft p{margin-top:2px;font-size:13px;color:var(--ink-2)}
 .btn-line{margin-top:10px;padding:8px 14px;border:1px solid var(--ink);border-radius:8px;background:var(--paper);font-size:14px;font-weight:600;cursor:pointer}
 .btn-line:hover{background:var(--wash)}
+.draft.linked{grid-template-columns:minmax(0,1fr)}
+.draft-state{display:inline-block;margin-right:6px;padding:3px 8px;border-radius:999px;background:var(--wash);font-size:12px;font-weight:600;color:var(--ink-2)}
+.draft-state.wait{background:var(--teal-wash);color:var(--teal-deep)}
+a.btn-line,a.btn-go{display:inline-flex;align-items:center;min-height:40px;text-decoration:none}
+a.btn-line{color:var(--ink)}
+.btn-go{margin-top:10px;padding:8px 16px;border-radius:8px;background:var(--teal-deep);color:#fff;font-size:14px;font-weight:600}
+.btn-go:hover{background:#00574F}
 </style>
 <section class="sec" id="sec-drafts" aria-labelledby="h-drafts">
   <h2 id="h-drafts">원고</h2>
-  <p class="sec-note">게시 전 시안입니다. 실제 화면은 기기 설정에 따라 줄바꿈이 다를 수 있습니다.</p>
+  <p class="sec-note" id="drafts-note">게시 전 시안입니다. 실제 화면은 기기 설정에 따라 줄바꿈이 다를 수 있습니다.</p>
   <ul class="drafts" id="drafts"></ul>
 </section>
 
@@ -256,6 +263,8 @@ function el(tag, cls, text){
 }
 const md = iso => { const p = iso.split('-'); return (+p[1]) + '/' + (+p[2]); };
 const doneCount = items => items.filter(i => i.date).length;
+// 원고 사이트 링크는 이 모양일 때만 연다(웹 앱도 같은 검사를 한다)
+const DRAFT_LINK = /^https:\/\/(study-about\.club|about20s\.club)\/tools\/draft-preview\.html\?id=[A-Za-z0-9]{6,32}$/;
 
 let shown = null;        // 지금 화면에 그린 데이터
 let reportBuilt = false; // 결과 보고서를 이미 그렸는지
@@ -331,7 +340,25 @@ function render(d){
 
   const drafts = $('drafts'); drafts.replaceChildren();
   $('sec-drafts').hidden = d.drafts.length === 0;
+  $('drafts-note').textContent = d.drafts.some(x => x.link) ? '버튼을 누르면 원고 화면이 새 탭으로 열립니다. 실제 화면은 기기 설정에 따라 줄바꿈이 다를 수 있습니다.' : '게시 전 시안입니다. 실제 화면은 기기 설정에 따라 줄바꿈이 다를 수 있습니다.';
   for (const dr of d.drafts) {
+    if (dr.link && DRAFT_LINK.test(dr.link)) {
+      // 원고 사이트로 연다. 확인 중이면 고칠 수 있는 화면, 확정(그 밖의 값 포함)이면 보기 전용 화면
+      const checking = dr.status === '확인 중';
+      const li = el('li', 'draft linked');
+      const text = el('div');
+      const meta = el('p');
+      meta.append(el('span', checking ? 'draft-state wait' : 'draft-state', checking ? '확인 중' : '확정'),
+        document.createTextNode(checking ? '고칠 곳이 있으면 원고 화면에서 바로 고친 뒤 [저장]해 주세요.' : '확정된 원고입니다.'));
+      const go = el('a', checking ? 'btn-go' : 'btn-line', checking ? '원고 확인·수정' : '원고 보기');
+      go.href = checking ? dr.link : dr.link + '&view=1';
+      go.target = '_blank'; go.rel = 'noopener noreferrer';
+      go.setAttribute('aria-label', dr.title + ' ' + go.textContent + ' (새 탭)');
+      text.append(el('h3', '', dr.title), meta, go);
+      li.append(text);
+      drafts.append(li);
+      continue;
+    }
     const li = el('li', 'draft');
     const text = el('div');
     text.append(el('h3', '', dr.title), el('p', 'num', dr.meta));
