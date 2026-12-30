@@ -351,7 +351,9 @@ function render(d){
       meta.append(el('span', checking ? 'draft-state wait' : 'draft-state', checking ? '확인 중' : '확정'),
         document.createTextNode(checking ? '고칠 곳이 있으면 원고 화면에서 바로 고친 뒤 [저장]해 주세요.' : '확정된 원고입니다.'));
       const go = el('a', checking ? 'btn-go' : 'btn-line', checking ? '원고 확인·수정' : '원고 보기');
-      go.href = checking ? dr.link : dr.link + '&view=1';
+      // 시트에는 긴 주소가 적혀 있다(웹 앱이 그 형식만 내려준다). 여는 주소만 짧게 바꾼다.
+      const link = dr.link.replace('/tools/draft-preview.html?', '/draft?');
+      go.href = checking ? link : link + '&view=1';
       go.target = '_blank'; go.rel = 'noopener noreferrer';
       go.setAttribute('aria-label', dr.title + ' ' + go.textContent + ' (새 탭)');
       text.append(el('h3', '', dr.title), meta, go);
