@@ -106,10 +106,14 @@ button{font:inherit;color:inherit}
 .cert{grid-column:4;min-width:98px;min-height:32px;padding:5px 8px;text-align:center;border:1px solid var(--teal-deep);border-radius:8px;background:var(--paper);font-size:12.5px;font-weight:600;line-height:1.2;color:var(--teal-deep);cursor:pointer;white-space:nowrap}
 .cert:hover{background:var(--teal-wash)}
 .cert:disabled{border-color:var(--line);color:var(--muted);background:var(--paper);cursor:default}
+.certs{grid-column:4;display:flex;gap:4px}
+.certs .cert{min-width:64px;padding:5px 6px}
+.certs .cert:disabled{border-style:dashed}
+.cells.is-two{columns:2 340px}
 </style>
 <section class="sec" aria-labelledby="h-status">
   <h2 id="h-status">진행 현황</h2>
-  <p class="sec-note">업로드를 마친 곳에 체크와 업로드 날짜가 표시됩니다. [인증 사진 확인]을 누르면 게시 화면 사진을 볼 수 있습니다.</p>
+  <p class="sec-note" id="cells-note">업로드를 마친 곳에 체크와 업로드 날짜가 표시됩니다. [인증 사진 확인]을 누르면 게시 화면 사진을 볼 수 있습니다.</p>
   <div id="blocks"></div>
 </section>
 
@@ -269,6 +273,15 @@ const DRAFT_LINK = /^https:\/\/(study-about\.club|about20s\.club)\/(draft|tools\
 let shown = null;        // 지금 화면에 그린 데이터
 let reportBuilt = false; // 결과 보고서를 이미 그렸는지
 
+function certButton(shots, onText, offText, ariaLabel, title){
+  const has = shots.length > 0;
+  const b = el('button', 'cert', has ? onText : offText); b.type = 'button';
+  b.disabled = !has;
+  b.setAttribute('aria-label', ariaLabel);
+  if (has) b.addEventListener('click', () => openShots(title, shots.map(n => ({ n, cap: '' }))));
+  return b;
+}
+
 function render(d){
   shown = d; reportBuilt = false;
   $('msg-view').hidden = true;
@@ -291,6 +304,10 @@ function render(d){
   $('t-all').textContent = '/ ' + all + '건 완료';
   $('t-bar').style.width = (all ? done / all * 100 : 0) + '%';
 
+  // 병원 캠퍼스 홍보처럼 인증을 1차·2차로 받는 건(사진에 차수가 적힌 건)은 대학 항목에 버튼을 두 개 단다
+  const staged = d.products.some(p => p.items.some(it => (it.stages || []).some(Boolean)));
+  $('cells-note').textContent = '업로드를 마친 곳에 체크와 업로드 날짜가 표시됩니다. ' + (staged ? '[1차 인증], [2차 인증]' : '[인증 사진 확인]') + '을 누르면 게시 화면 사진을 볼 수 있습니다.';
+
   const sum = $('prodsum'); sum.replaceChildren();
   const blocks = $('blocks'); blocks.replaceChildren();
   for (const p of d.products) {
@@ -309,20 +326,28 @@ function render(d){
     // 단위가 대학이면 끝난 학교를 먼저 보여 준다(각 묶음 안에서는 시트의 순서 그대로)
     const uni = p.unit === '대학';
     const list = uni ? p.items.filter(i => i.date).concat(p.items.filter(i => !i.date)) : p.items;
-    const cells = el('ul', uni ? 'cells num is-uni' : 'cells num');
+    const two = staged && uni;
+    const cells = el('ul', 'cells num' + (uni ? ' is-uni' : '') + (two ? ' is-two' : ''));
     for (const it of list) {
       const li = el('li', it.date ? 'is-done' : '');
       const nm = el('span', 'nm', it.label);
       if (it.note) nm.append(el('small', '', it.note));
       li.append(el('span', 'ck'), nm, el('span', 'dt', it.date ? md(it.date) : '예정'));
       if (it.date) {
-        // 업로드를 마친 항목에는 모두 버튼을 단다. 사진이 아직 없으면 "사진 준비 중"으로 잠근다.
-        const has = !!(it.shots && it.shots.length);
-        const cert = el('button', 'cert', has ? '인증 사진 확인' : '사진 준비 중'); cert.type = 'button';
-        cert.disabled = !has;
-        cert.setAttribute('aria-label', it.label + (has ? ' 인증 사진 확인' : ' 인증 사진 준비 중'));
-        if (has) cert.addEventListener('click', () => openShots(it.label + ' · ' + p.name, it.shots.map(n => ({ n, cap: '' }))));
-        li.append(cert);
+        // 업로드를 마친 항목에는 모두 버튼을 단다. 사진이 아직 없으면 잠근다.
+        const shots = it.shots || [], stages = it.stages || [];
+        const title = it.label + ' · ' + p.name;
+        // 차수가 안 적힌 사진이 섞여 있으면 "없음"이라고 말할 수 없으므로 버튼 하나로 모두 보여 준다
+        if (two && stages.length === shots.length && stages.every(Boolean)) {
+          const pair = el('span', 'certs');
+          for (const s of [1, 2]) {
+            const mine = shots.filter((n, i) => stages[i] === s);
+            pair.append(certButton(mine, s + '차 인증', s + '차 없음', it.label + ' ' + s + '차 인증 사진' + (mine.length ? ' 확인' : ' 없음'), title + ' · ' + s + '차 인증'));
+          }
+          li.append(pair);
+        } else {
+          li.append(certButton(shots, '인증 사진 확인', '사진 준비 중', it.label + (shots.length ? ' 인증 사진 확인' : ' 인증 사진 준비 중'), title));
+        }
       }
       if (it.date) li.append(el('span', 'sr', '완료'));
       cells.append(li);
