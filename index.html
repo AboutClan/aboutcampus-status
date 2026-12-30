@@ -264,7 +264,7 @@ function el(tag, cls, text){
 const md = iso => { const p = iso.split('-'); return (+p[1]) + '/' + (+p[2]); };
 const doneCount = items => items.filter(i => i.date).length;
 // 원고 사이트 링크는 이 모양일 때만 연다(웹 앱도 같은 검사를 한다)
-const DRAFT_LINK = /^https:\/\/(study-about\.club|about20s\.club)\/tools\/draft-preview\.html\?id=[A-Za-z0-9]{6,32}$/;
+const DRAFT_LINK = /^https:\/\/(study-about\.club|about20s\.club)\/(draft|tools\/draft-preview\.html)\?id=[A-Za-z0-9]{6,32}$/;
 
 let shown = null;        // 지금 화면에 그린 데이터
 let reportBuilt = false; // 결과 보고서를 이미 그렸는지
