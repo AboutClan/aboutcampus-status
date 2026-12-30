@@ -100,7 +100,7 @@ button{font:inherit;color:inherit}
 .nm{color:var(--muted)}
 .is-done .nm{color:var(--ink);font-weight:500}
 .nm small{margin-left:6px;font-size:12px;font-weight:500;color:var(--teal-deep)}
-.dt{font-size:12px;color:var(--muted)}
+.dt{font-size:12px;color:var(--muted);white-space:nowrap}
 .is-done .dt{font-size:13px;color:var(--ink-2)}
 .is-uni .is-done .dt{font-size:12px;color:var(--muted)}
 .cert{grid-column:4;min-width:98px;min-height:32px;padding:5px 8px;text-align:center;border:1px solid var(--teal-deep);border-radius:8px;background:var(--paper);font-size:12.5px;font-weight:600;line-height:1.2;color:var(--teal-deep);cursor:pointer;white-space:nowrap}
@@ -110,6 +110,8 @@ button{font:inherit;color:inherit}
 .certs .cert{min-width:64px;padding:5px 6px}
 .certs .cert:disabled{border-style:dashed}
 .cells.is-two{columns:2 340px}
+.nm{word-break:keep-all}
+@media (max-width:360px){.cells li{gap:5px}.certs{gap:3px}.certs .cert{min-width:52px;padding:5px 3px;font-size:11.5px}}
 </style>
 <section class="sec" aria-labelledby="h-status">
   <h2 id="h-status">진행 현황</h2>
@@ -265,7 +267,11 @@ function el(tag, cls, text){
   if (text != null) e.textContent = text;
   return e;
 }
-const md = iso => { const p = iso.split('-'); return (+p[1]) + '/' + (+p[2]); };
+const md = iso => { const p = iso.split('-'); return (+p[1]) + '월 ' + (+p[2]) + '일'; };
+// 날짜는 화면에 「12월 25일」 모양으로만 보여 준다. 웹 앱이 보내는 2026.12.25, 12/25 모양을 바꾼다
+const ko = s => String(s == null ? '' : s)
+  .replace(/(\d{4})\.\s?(\d{1,2})\.\s?(\d{1,2})/g, (m, y, mo, d) => y + '년 ' + (+mo) + '월 ' + (+d) + '일')
+  .replace(/(^|[^\d./])(\d{1,2})\/(\d{1,2})(?![\d/])/g, (m, a, mo, d) => a + (+mo) + '월 ' + (+d) + '일');
 const doneCount = items => items.filter(i => i.date).length;
 // 원고 사이트 링크는 이 모양일 때만 연다(웹 앱도 같은 검사를 한다)
 const DRAFT_LINK = /^https:\/\/(study-about\.club|about20s\.club)\/(draft|tools\/draft-preview\.html)\?id=[A-Za-z0-9]{6,32}$/;
@@ -288,18 +294,18 @@ function render(d){
   $('open-view').hidden = d.closed;
   $('closed-view').hidden = !d.closed;
   if (d.closed) {
-    $('closed-text').textContent = '이 페이지는 최종 보고일(' + d.finalReport + ')부터 7일 동안 열렸습니다. 자료가 더 필요하시면 어바웃캠퍼스에 요청해 주세요.';
+    $('closed-text').textContent = '이 페이지는 최종 보고일(' + ko(d.finalReport) + ')부터 7일 동안 열렸습니다. 자료가 더 필요하시면 어바웃캠퍼스에 요청해 주세요.';
     return;
   }
   const all = d.products.reduce((s, p) => s + p.items.length, 0);
   const done = d.products.reduce((s, p) => s + doneCount(p.items), 0);
   const finished = done === all;
 
-  $('asof').textContent = d.asOf;
+  $('asof').textContent = ko(d.asOf);
   $('client').textContent = d.client;
   $('chip').textContent = finished ? '완료' : '진행 중';
   $('chip').classList.toggle('is-done', finished);
-  $('period').textContent = d.period;
+  $('period').textContent = ko(d.period);
   $('t-done').textContent = done;
   $('t-all').textContent = '/ ' + all + '건 완료';
   $('t-bar').style.width = (all ? done / all * 100 : 0) + '%';
@@ -388,7 +394,7 @@ function render(d){
     }
     const li = el('li', 'draft');
     const text = el('div');
-    text.append(el('h3', '', dr.title), el('p', 'num', dr.meta));
+    text.append(el('h3', '', dr.title), el('p', 'num', ko(dr.meta)));
     if (dr.hasImage) {
       const thumb = el('button', 'draft-thumb'); thumb.type = 'button';
       thumb.setAttribute('aria-label', dr.title + ' 크게 보기');
@@ -415,7 +421,7 @@ function render(d){
   $('caps').hidden = true;
   $('result-note').textContent = btn.disabled
     ? '모든 업로드가 끝나면 버튼이 열립니다.'
-    : d.finalReport + ' 최종 보고 · ' + d.openUntil + '까지 열람할 수 있습니다.';
+    : ko(d.finalReport) + ' 최종 보고 · ' + ko(d.openUntil) + '까지 열람할 수 있습니다.';
 }
 
 function openViewer(title, image, alt){
@@ -475,7 +481,7 @@ const shotWatch = 'IntersectionObserver' in window
   : null;
 
 function renderReport(d){
-  $('rep-meta').textContent = [d.client, d.period, '최종 보고 ' + d.finalReport].filter(Boolean).join(' · ');
+  $('rep-meta').textContent = [d.client, ko(d.period), '최종 보고 ' + ko(d.finalReport)].filter(Boolean).join(' · ');
   const sum = $('rep-sum'); sum.replaceChildren();
   for (const p of d.products) {
     const li = el('li');
