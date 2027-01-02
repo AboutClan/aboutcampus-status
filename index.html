@@ -101,7 +101,7 @@ button{font:inherit;color:inherit}
 .is-done .ck::after{content:"";position:absolute;left:5px;top:1.5px;width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .nm{color:var(--muted)}
 .is-done .nm{color:var(--ink);font-weight:500}
-.nm small{margin-left:6px;font-size:12px;font-weight:500;color:var(--teal-deep)}
+.nm small{display:inline-block;margin-left:6px;font-size:12px;font-weight:500;color:var(--teal-deep);white-space:nowrap}
 .dt{font-size:12px;color:var(--muted);white-space:nowrap}
 .is-done .dt{font-size:13px;color:var(--ink-2)}
 .is-uni .is-done .dt{font-size:12px;color:var(--muted)}
@@ -240,7 +240,21 @@ a.btn-line{color:var(--ink)}
 .vd-fig{margin:0;min-width:0}
 .vd-fig figcaption{margin-bottom:6px;font-size:13px;font-weight:600;color:var(--ink-2)}
 .vd .rp-thumb{display:block;aspect-ratio:auto;min-height:220px;border-radius:10px;background:#fff;font-size:13px}
-.vd .rp-thumb img{height:auto;object-fit:contain}
+.vd .rp-thumb img{width:auto;max-width:100%;height:auto;margin:0 auto;object-fit:contain}
+.vd .rp-thumb:has(img){min-height:0}
+.vd-nav{display:flex;justify-content:space-between;gap:10px;margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
+.vd-nav button{flex:1 1 0;min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:14px;color:var(--ink);text-align:left;cursor:pointer}
+.vd-nav button:last-child{text-align:right}
+.vd-nav button small{display:block;font-size:12px;color:var(--muted)}
+.vd-nav button b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+@media (max-width:480px){
+  .rp-card{padding:12px;gap:10px}
+  .rp-name{font-size:16px}
+  .rp-date{font-size:14px;margin-top:4px}
+  .rp-stat{margin-top:6px}
+  .rp-pic{width:46px}
+}
+@media print{.vd-nav{display:none}}
 .vd-none{margin-top:14px;padding:24px;border:1px dashed var(--line);border-radius:12px;text-align:center;color:var(--muted)}
 .vd-list{display:grid;gap:10px;margin-top:14px}
 .vd-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;padding:16px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;cursor:pointer;font:inherit;color:inherit}
@@ -455,7 +469,10 @@ function render(d){
 
   // 병원 캠퍼스 홍보처럼 인증을 1차·2차로 받는 건(사진에 차수가 적힌 건)은 대학 항목에 버튼을 두 개 단다
   const staged = isStaged(d);
-  $('cells-note').textContent = '업로드를 마친 곳에 체크와 업로드 날짜가 표시됩니다. ' + (staged ? '[1차 인증], [2차 인증]' : '[인증 사진 확인]') + '을 누르면 게시 화면 사진을 볼 수 있습니다.';
+  const hasViral = d.products.some(p => kindOf(p) === 'viral'), allViral = hasViral && d.products.every(p => kindOf(p) === 'viral');
+  $('cells-note').textContent = '업로드를 마친 곳에 체크와 업로드 날짜가 표시됩니다. ' +
+    (allViral ? '[결과 보기]를 누르면 그 건의 결과를 볼 수 있습니다.'
+      : (staged ? '[1차 인증], [2차 인증]' : '[인증 사진 확인]') + '을 누르면 게시 화면 사진을 볼 수 있습니다.' + (hasViral ? ' 인기글 바이럴은 [결과 보기]로 결과를 봅니다.' : ''));
 
   const sum = $('prodsum'); sum.replaceChildren();
   const blocks = $('blocks'); blocks.replaceChildren();
@@ -780,7 +797,7 @@ function viralDetail(p, it, notes){
   const caps = shots.map((n, i) => (it.captions && it.captions[i]) || (notes && notes.get(n)) || '');
   const wrap = el('div', 'vd');
   const head = el('div', 'vd-head');
-  head.append(el('div', 'vd-kicker', p.name), el('div', 'vd-title', it.label));
+  head.append(el('div', 'vd-title', it.label));
   const line = el('div', 'vd-line');
   const dt = el('div', 'rp-date'); dt.append(checkIcon(), document.createTextNode(md(it.date) + ' 게시'));
   line.append(dt);
@@ -828,6 +845,25 @@ function openDetail(pi, ii, push, fromMain){
   box.replaceChildren();
   const h = el('h1', 'rp-dtitle', p.name + ' 결과'); h.tabIndex = -1;
   box.append(h, viralDetail(p, it, new Map((shown.report || []).map(r => [r.id || r.n, r.note || '']))));
+  // 같은 상품의 이전·다음 건으로 넘어간다(게시일이 있는 건만). 기록을 쌓지 않아 뒤로 가기는 처음 온 곳으로 간다.
+  const done = p.items.map((x, i) => i).filter(i => p.items[i].date);
+  const at = done.indexOf(ii);
+  if (done.length > 1) {
+    const navBar = el('nav', 'vd-nav'); navBar.setAttribute('aria-label', '다른 건 결과');
+    const go = (j, dir) => {
+      const b = el('button'); b.type = 'button';
+      if (j == null) { b.style.visibility = 'hidden'; b.disabled = true; return b; }
+      b.append(el('small', '', dir < 0 ? '← 이전' : '다음 →'), el('b', '', p.items[j].label));
+      b.addEventListener('click', () => {
+        const from = detailFromMain;
+        openDetail(pi, j, false, from);
+        history.replaceState({ report: true, detail: true, fromMain: from }, '', '#report/v/' + pi + '/' + j);
+      });
+      return b;
+    };
+    navBar.append(go(at > 0 ? done[at - 1] : null, -1), go(at < done.length - 1 ? done[at + 1] : null, 1));
+    box.append(navBar);
+  }
   $('rp-main').hidden = true; box.hidden = false;
   $('rp-back').textContent = detailFromMain ? '← 진행 현황으로' : '← 결과 보고서로';
   if (push) history.pushState({ report: true, detail: true, fromMain: detailFromMain }, '', '#report/v/' + pi + '/' + ii);
