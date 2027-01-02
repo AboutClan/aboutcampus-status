@@ -431,7 +431,7 @@ function render(d){
           li.append(pair);
         } else {
           let at = -1;
-          if (shots.length) { at = nav.length; nav.push(entry(title, md(it.date) + ' 업로드', shots)); }
+          if (shots.length) { at = nav.length; nav.push(entry(title, md(it.date) + ' 업로드', shots, /바이럴/.test(p.name) ? it.captions : null)); }
           li.append(certButton(shots, '인증 사진 확인', '사진 준비 중', it.label + (shots.length ? ' 인증 사진 확인' : ' 인증 사진 준비 중'), () => openShots(nav, at)));
         }
       }
@@ -705,7 +705,7 @@ function renderReport(d){
         }
         card.append(pair);
       } else if (kind === 'viral' && shots.length) {
-        const caps = shots.map((n, i) => notes.get(n) || '');
+        const caps = shots.map((n, i) => (it.captions && it.captions[i]) || notes.get(n) || '');
         const at = nav.length; nav.push(entry(it.label + ' · ' + p.name, md(it.date) + ' 게시', shots, caps));
         const row = el('div', 'rp-row');
         shots.forEach((n, i) => {
