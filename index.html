@@ -188,6 +188,7 @@ a.btn-line{color:var(--ink)}
 <style>
 .rp-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:14px 0;border-top:1px solid var(--line)}
 .rp-top .btn-line{margin-top:0}
+.rp-preview{margin:0 0 14px;padding:10px 12px;border-radius:8px;background:#fff4e5;color:#8a4b00;font-size:13px}
 .rp-head{padding-top:12px}
 .rp-head h1{font-size:28px;line-height:1.25;font-weight:700;letter-spacing:-.01em}
 .rp-meta{margin-top:6px;color:var(--ink-2)}
@@ -217,7 +218,7 @@ a.btn-line{color:var(--ink)}
 .rp-viral{padding:14px;border:1px solid var(--line);border-radius:12px}
 @media (max-width:480px){.rp-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{
-  .foot,.rp-top,#open-view,#msg-view,#closed-view,dialog{display:none!important}
+  .foot,.rp-top,.rp-preview,#open-view,#msg-view,#closed-view,dialog{display:none!important}
   #report-view{display:block!important}
   .rp-thumb{border-color:#ccc}
   .rp-sec{break-before:auto}
@@ -230,6 +231,7 @@ a.btn-line{color:var(--ink)}
     <button type="button" class="btn-line" id="rp-print">PDF로 저장·인쇄</button>
   </div>
   <section class="rp-head" aria-labelledby="rp-title">
+    <p class="rp-preview" id="rp-preview" hidden>미리보기 · 의뢰주에게는 아직 열리지 않은 보고서입니다. 업로드가 끝나지 않은 곳은 빠져 있습니다.</p>
     <h1 id="rp-title">결과 보고서</h1>
     <p class="rp-meta num" id="rp-meta"></p>
     <ul class="rp-sum num" id="rp-sum"></ul>
@@ -375,7 +377,9 @@ const isFinished = d => {
 const isStaged = d => d.products.some(p => p.items.some(it => (it.stages || []).some(Boolean)));
 // 1차·2차 인증 건(병원)은 단위가 대학인 상품의 모든 학교에 2차 사진이 있어야 한다(대표 결정 2027-01-02)
 const waitsSecond = d => isStaged(d) && d.products.some(p => p.unit === '대학' && p.items.some(it => !(it.stages || []).includes(2)));
-const reportReady = d => isFinished(d) && !waitsSecond(d);
+// &preview=1: 운영자가 아직 열리지 않은 결과 보고서를 실제 데이터로 미리 본다(의뢰주에게 보내는 링크에는 붙이지 않는다)
+const PREVIEW = new URLSearchParams(location.search).get('preview') === '1';
+const reportReady = d => PREVIEW || (isFinished(d) && !waitsSecond(d));
 
 /* 사진을 보는 단위(학교 1곳, 1회차, 또는 1차·2차 중 하나). 보기 창에서 앞뒤로 넘길 때 이 순서를 따른다 */
 function entry(title, when, shots, caps){
@@ -722,6 +726,7 @@ function thumb(n, more, label, open){
 }
 
 function renderReport(d){
+  $('rp-preview').hidden = !(PREVIEW && !(isFinished(d) && !waitsSecond(d)));
   rpThumbs = [];
   const notes = new Map((d.report || []).map(r => [r.id || r.n, r.note || '']));
   const photos = d.products.reduce((s, p) => s + p.items.reduce((t, i) => t + (i.shots || []).length, 0), 0);
