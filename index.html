@@ -347,6 +347,9 @@ const isFinished = d => {
   return all > 0 && d.products.every(p => p.items.every(i => i.date));
 };
 const isStaged = d => d.products.some(p => p.items.some(it => (it.stages || []).some(Boolean)));
+// 1차·2차 인증 건(병원)은 단위가 대학인 상품의 모든 학교에 2차 사진이 있어야 한다(대표 결정 2027-01-02)
+const waitsSecond = d => isStaged(d) && d.products.some(p => p.unit === '대학' && p.items.some(it => !(it.stages || []).includes(2)));
+const reportReady = d => isFinished(d) && !waitsSecond(d);
 
 /* 사진을 보는 단위(학교 1곳, 1회차, 또는 1차·2차 중 하나). 보기 창에서 앞뒤로 넘길 때 이 순서를 따른다 */
 function entry(title, when, shots, caps){
@@ -513,14 +516,17 @@ function render(d){
 
   // 결과 보고서: 모든 업로드를 마치면 열린다(최종보고일과 상관없이)
   const btn = $('btn-result');
-  btn.disabled = !finished;
+  const ready = reportReady(d);
+  btn.disabled = !ready;
   $('result-note').textContent = !finished
     ? '모든 업로드가 끝나면 결과 보고서가 열립니다.'
-    : d.finalReport
+    : !ready
+      ? '모든 업로드를 마쳤습니다. 2차 인증 사진이 모두 올라오면 결과 보고서가 열립니다.'
+      : d.finalReport
       ? '모든 업로드를 마쳤습니다. ' + ko(d.finalReport) + ' 최종 보고 · ' + ko(d.openUntil) + '까지 열람할 수 있습니다.'
       : '모든 업로드를 마쳤습니다. 게시 화면을 결과 보고서로 한 번에 확인하실 수 있습니다.';
 
-  if (!$('report-view').hidden) { if (finished) { renderReport(d); reportBuilt = true; } else showMain(); }
+  if (!$('report-view').hidden) { if (ready) { renderReport(d); reportBuilt = true; } else showMain(); }
   else $('open-view').hidden = false;
 }
 
@@ -733,7 +739,7 @@ function showMain(){
   $('open-view').hidden = !shown || shown.closed;
 }
 function openReport(push){
-  if (!shown || shown.closed || !isFinished(shown)) return;
+  if (!shown || shown.closed || !reportReady(shown)) return;
   if (!reportBuilt) { renderReport(shown); reportBuilt = true; }
   $('open-view').hidden = true;
   $('report-view').hidden = false;
