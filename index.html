@@ -785,15 +785,17 @@ function viralDetail(p, it, notes){
   const nav = shots.map((n, i) => entry(it.label + ' · ' + (caps[i] || '게시 화면 ' + (i + 1)), md(it.date) + ' 게시', [n], [caps[i]]));
   const groups = [
     { key: 'insight', test: c => /인사이트/.test(c), title: '인사이트', sub: '게시글이 받은 조회·반응 결과입니다.' },
-    { key: 'list', test: c => /인기글|HOT|목록/i.test(c), title: '인기글 진입 화면', sub: '' },
+    { key: 'list', test: c => /인기글|HOT|목록/i.test(c), title: 'HOT 게시판 진입', sub: '인기글(HOT) 게시판에 오른 화면입니다.' },
     { key: 'post', test: () => true, title: '게시 화면', sub: '' }
   ];
   const used = new Set();
+  let lead = true; // 인사이트가 있으면 인사이트를, 없으면 HOT 게시판 진입 화면을 맨 위에 강조한다
   for (const g of groups) {
     const idx = shots.map((n, i) => i).filter(i => !used.has(i) && g.test(caps[i]));
     if (!idx.length) continue;
     idx.forEach(i => used.add(i));
-    const blk = el('section', 'vd-block' + (g.key === 'insight' ? ' vd-insight' : ''));
+    const blk = el('section', 'vd-block' + (lead && g.key !== 'post' ? ' vd-insight' : ''));
+    if (g.key !== 'post') lead = false;
     blk.append(el('h3', '', g.title));
     if (g.sub) blk.append(el('p', '', g.sub));
     const grid = el('div', 'vd-grid');
