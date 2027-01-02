@@ -498,9 +498,16 @@ function render(d){
               it.label + ' ' + s + '차 인증 사진' + (mine.length ? ' 확인' : (s === 2 ? ' 예정' : ' 준비 중')), () => openShots(nav, at)));
           }
           li.append(pair);
+        } else if (kindOf(p) === 'viral') {
+          // 인기글 바이럴은 사진 창 대신 그 건의 결과 상세로 바로 간다
+          const b = el('button', 'cert', '결과 보기'); b.type = 'button';
+          b.setAttribute('aria-label', it.label + ' 결과 보기');
+          const pi = d.products.indexOf(p), ii = p.items.indexOf(it);
+          b.addEventListener('click', () => openDetail(pi, ii, true, true));
+          li.append(b);
         } else {
           let at = -1;
-          if (shots.length) { at = nav.length; nav.push(entry(title, md(it.date) + ' 업로드', shots, /바이럴/.test(p.name) ? it.captions : null)); }
+          if (shots.length) { at = nav.length; nav.push(entry(title, md(it.date) + ' 업로드', shots)); }
           li.append(certButton(shots, '인증 사진 확인', '사진 준비 중', it.label + (shots.length ? ' 인증 사진 확인' : ' 인증 사진 준비 중'), () => openShots(nav, at)));
         }
       }
@@ -810,17 +817,20 @@ function viralDetail(p, it, notes){
   }
   return wrap;
 }
-function openDetail(pi, ii, push){
+let detailFromMain = false;
+function openDetail(pi, ii, push, fromMain){
   const p = shown && shown.products[pi], it = p && p.items[ii];
-  if (!it || !it.date) { closeDetail(); return; }
-  if ($('report-view').hidden) openReport(false);
+  if (!it || !it.date || shown.closed) { closeDetail(); showMain(); return; }
+  // 진행 화면에서 왔거나 보고서가 아직 안 열렸으면, 돌아갈 곳은 진행 화면이다
+  detailFromMain = !!fromMain || !reportReady(shown);
+  $('open-view').hidden = true; $('report-view').hidden = false;
   const box = $('rp-detail');
   box.replaceChildren();
   const h = el('h1', 'rp-dtitle', p.name + ' 결과'); h.tabIndex = -1;
   box.append(h, viralDetail(p, it, new Map((shown.report || []).map(r => [r.id || r.n, r.note || '']))));
   $('rp-main').hidden = true; box.hidden = false;
-  $('rp-back').textContent = '← 결과 보고서로';
-  if (push) history.pushState({ report: true, detail: true }, '', '#report/v/' + pi + '/' + ii);
+  $('rp-back').textContent = detailFromMain ? '← 진행 현황으로' : '← 결과 보고서로';
+  if (push) history.pushState({ report: true, detail: true, fromMain: detailFromMain }, '', '#report/v/' + pi + '/' + ii);
   window.scrollTo(0, 0);
   h.focus({ preventScroll: true });
 }
@@ -944,6 +954,7 @@ $('btn-result').addEventListener('click', () => openReport(true));
 $('rp-back').addEventListener('click', () => {
   if (!$('rp-detail').hidden) {
     if (history.state && history.state.detail) history.back();
+    else if (detailFromMain) { history.replaceState(null, '', location.pathname + location.search); closeDetail(); showMain(); window.scrollTo(0, 0); }
     else { history.replaceState({ report: true }, '', '#report'); closeDetail(); window.scrollTo(0, 0); }
     return;
   }
@@ -952,7 +963,7 @@ $('rp-back').addEventListener('click', () => {
 });
 const routeHash = () => {
   const m = /^#report\/v\/(\d+)\/(\d+)$/.exec(location.hash);
-  if (m) { openDetail(Number(m[1]), Number(m[2]), false); return; }
+  if (m) { openDetail(Number(m[1]), Number(m[2]), false, !!(history.state && history.state.fromMain)); return; }
   closeDetail();
   if (location.hash === '#report') openReport(false); else showMain();
 };
