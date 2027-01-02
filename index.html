@@ -201,26 +201,31 @@ a.btn-line{color:var(--ink)}
 .rp-sec>h2{font-size:19px;line-height:1.3;font-weight:700}
 .rp-sec>p{margin-top:4px;font-size:13px;color:var(--ink-2)}
 .rp-kind{display:inline-block;margin-left:8px;padding:3px 8px;border-radius:999px;background:var(--teal-wash);color:var(--teal-deep);font-size:12px;font-weight:600;vertical-align:3px}
-.rp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 12px;margin-top:14px}
-.rp-grid.staged{grid-template-columns:repeat(auto-fill,minmax(236px,1fr))}
+.rp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:14px}
 .rp-grid.viral{grid-template-columns:minmax(0,1fr)}
-.rp-card{min-width:0;break-inside:avoid}
-.rp-card h3{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px;margin-bottom:6px;font-size:14px;font-weight:600}
-.rp-card h3 span{font-size:13px;font-weight:400;color:var(--ink-2);white-space:nowrap}
-.rp-badge{display:inline-block;margin-bottom:6px;padding:2px 8px;border-radius:999px;background:var(--ink);color:#fff;font-size:12px;font-weight:600}
-.rp-thumb{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:3/4;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--wash);overflow:hidden;font-size:12px;color:var(--muted);cursor:pointer}
+.rp-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px;min-width:0;padding:14px 14px 14px 16px;border:1px solid var(--line);border-radius:12px;break-inside:avoid}
+.rp-info{min-width:0}
+.rp-name{font-size:18px;line-height:1.3;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+.rp-date{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:15px;font-weight:600;color:var(--teal-deep)}
+.rp-date svg{flex:none;width:16px;height:16px}
+.rp-stat{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--ink-2)}
+.rp-stat b{font-weight:600;color:var(--teal-deep)}
+.rp-stat .off{color:var(--muted)}
+.rp-wait{margin-top:8px;font-size:13px;color:var(--muted)}
+.rp-badge{display:inline-block;margin-top:8px;padding:2px 8px;border-radius:999px;background:var(--ink);color:#fff;font-size:12px;font-weight:600}
+.rp-pics{display:flex;gap:6px}
+.rp-pic{width:60px}
+.rp-pic small{display:block;margin-top:3px;font-size:11px;line-height:1.3;color:var(--muted);text-align:center;overflow-wrap:anywhere}
+.rp-thumb{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:3/4;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--wash);overflow:hidden;font-size:10px;line-height:1.3;color:var(--muted);text-align:center;cursor:zoom-in}
 .rp-thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
-.rp-more{position:absolute;right:6px;bottom:6px;padding:2px 8px;border-radius:999px;background:rgba(26,30,36,.78);color:#fff;font-size:12px;font-weight:600}
-.rp-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.rp-pair small,.rp-row small{display:block;margin-bottom:4px;font-size:12px;font-weight:600;color:var(--teal-deep)}
-.rp-none{display:grid;place-items:center;aspect-ratio:3/4;border:1px dashed var(--line);border-radius:8px;font-size:12px;color:var(--muted);text-align:center}
-.rp-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.rp-viral{padding:14px;border:1px solid var(--line);border-radius:12px}
-@media (max-width:480px){.rp-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rp-more{position:absolute;right:3px;bottom:3px;padding:1px 5px;border-radius:999px;background:rgba(26,30,36,.78);color:#fff;font-size:10px;font-weight:600}
+.rp-none{display:grid;place-items:center;width:100%;aspect-ratio:3/4;border:1px dashed var(--line);border-radius:6px;font-size:10px;color:var(--muted);text-align:center}
+.rp-viral .rp-pics{flex-wrap:wrap;justify-content:flex-end;max-width:280px}
+@media (max-width:480px){.rp-viral{grid-template-columns:minmax(0,1fr)}.rp-viral .rp-pics{justify-content:flex-start;max-width:none}}
 @media print{
   .foot,.rp-top,.rp-preview,#open-view,#msg-view,#closed-view,dialog{display:none!important}
   #report-view{display:block!important}
-  .rp-thumb{border-color:#ccc}
+  .rp-thumb,.rp-card{border-color:#ccc}
   .rp-sec{break-before:auto}
   .rp-more{background:#333}
 }
@@ -748,47 +753,49 @@ function renderReport(d){
     const sec = el('section', 'rp-sec');
     const h = el('h2', '', p.name); h.append(el('span', 'rp-kind', KIND_LABEL[kind]));
     sec.append(h);
-    if (kind === 'staged') sec.append(el('p', '', '학교마다 1차 인증과 2차 인증 게시 화면을 나란히 보여 드립니다.'));
-    if (kind === 'viral') sec.append(el('p', '', '건마다 게시 화면을 순서대로 보여 드립니다.'));
+    if (kind === 'staged') sec.append(el('p', '', '학교마다 게시일과 1차·2차 인증 여부를 보여 드립니다. 사진을 누르면 크게 볼 수 있습니다.'));
+    else if (kind === 'viral') sec.append(el('p', '', '건마다 게시일과 인기글 진입 여부를 보여 드립니다. 사진을 누르면 크게 볼 수 있습니다.'));
+    else sec.append(el('p', '', (p.unit === '대학' ? '학교마다' : '회차마다') + ' 게시일을 보여 드립니다. 사진을 누르면 크게 볼 수 있습니다.'));
     const grid = el('div', 'rp-grid ' + kind);
     const items = p.items.filter(i => i.date);
+    const check = () => { const x = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); x.setAttribute('viewBox', '0 0 16 16'); x.setAttribute('aria-hidden', 'true'); x.innerHTML = '<circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.6 8.2l2.2 2.2 4.6-4.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'; return x; };
+    const pic = (n, more, cap, label, open) => { const w = el('div', 'rp-pic'); w.append(thumb(n, more, label, open)); if (cap) w.append(el('small', '', cap)); return w; };
+    const none = (cap, text) => { const w = el('div', 'rp-pic'); w.append(el('div', 'rp-none', text)); if (cap) w.append(el('small', '', cap)); return w; };
     for (const it of items) {
       const shots = it.shots || [], stages = it.stages || [];
       const card = el('article', kind === 'viral' ? 'rp-card rp-viral' : 'rp-card');
-      const hh = el('h3', '', it.label); hh.append(el('span', '', md(it.date) + ' 게시'));
-      card.append(hh);
-      if (it.note) card.append(el('span', 'rp-badge', it.note));
+      const info = el('div', 'rp-info');
+      info.append(el('div', 'rp-name', it.label));
+      const dt = el('div', 'rp-date'); dt.append(check(), document.createTextNode(md(it.date) + ' 게시'));
+      info.append(dt);
+      if (it.note) info.append(el('span', 'rp-badge', it.note));
+      const pics = el('div', 'rp-pics');
       if (kind === 'staged' && stages.length === shots.length && stages.every(Boolean)) {
-        const pair = el('div', 'rp-pair');
+        const stat = el('div', 'rp-stat');
         for (const s of [1, 2]) {
           const mine = shots.filter((x, i) => stages[i] === s);
-          const col = el('div'); col.append(el('small', '', s + '차 인증'));
           if (mine.length) {
+            stat.append(el('b', '', s + '차 인증 완료'));
             const at = nav.length; nav.push(entry(it.label + ' · ' + s + '차 인증', md(it.date) + ' 게시', mine));
-            col.append(thumb(mine[0], mine.length - 1, it.label + ' ' + s + '차 인증 사진 크게 보기', () => openShots(nav, at)));
+            pics.append(pic(mine[0], mine.length - 1, s + '차', it.label + ' ' + s + '차 인증 사진 크게 보기', () => openShots(nav, at)));
           } else {
-            col.append(el('div', 'rp-none', s === 2 ? '2차 예정' : '1차 준비 중'));
+            stat.append(el('span', 'off', s === 2 ? '2차 예정' : '1차 준비 중'));
+            pics.append(none(s + '차', s === 2 ? '예정' : '준비 중'));
           }
-          pair.append(col);
         }
-        card.append(pair);
+        info.append(stat);
       } else if (kind === 'viral' && shots.length) {
         const caps = shots.map((n, i) => (it.captions && it.captions[i]) || notes.get(n) || '');
         const at = nav.length; nav.push(entry(it.label + ' · ' + p.name, md(it.date) + ' 게시', shots, caps));
-        const row = el('div', 'rp-row');
-        shots.forEach((n, i) => {
-          const col = el('div');
-          col.append(el('small', '', caps[i] || '사진 ' + (i + 1)));
-          col.append(thumb(n, 0, it.label + ' 게시 화면 ' + (i + 1) + ' 크게 보기', () => { openShots(nav, at); }));
-          row.append(col);
-        });
-        card.append(row);
+        shots.forEach((n, i) => pics.append(pic(n, 0, caps[i] || '사진 ' + (i + 1), it.label + ' 게시 화면 ' + (i + 1) + ' 크게 보기', () => openShots(nav, at))));
       } else if (shots.length) {
         const at = nav.length; nav.push(entry(it.label + ' · ' + p.name, md(it.date) + ' 게시', shots));
-        card.append(thumb(shots[0], shots.length - 1, it.label + ' 게시 화면 크게 보기', () => openShots(nav, at)));
+        pics.append(pic(shots[0], shots.length - 1, '', it.label + ' 게시 화면 크게 보기', () => openShots(nav, at)));
       } else {
-        card.append(el('div', 'rp-none', '사진 준비 중'));
+        info.append(el('div', 'rp-wait', '게시 화면 사진 준비 중'));
       }
+      card.append(info);
+      if (pics.childElementCount) card.append(pics);
       grid.append(card);
     }
     sec.append(grid);
